@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OI 量價儀表板</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark">OF</div>
+          <div class="brand-copy">
+            <span class="eyebrow">Binance USD-M Futures</span>
+            <h1>OI Flow Board</h1>
+            <p>open interest / price / volume</p>
+          </div>
+        </div>
+
+        <form class="controls" id="controls">
+          <label class="field">
+            <span>交易對</span>
+            <input id="symbolInput" list="symbolPresets" value="BTCUSDT" autocomplete="off" />
+          </label>
+
+          <datalist id="symbolPresets">
+            <option value="BTCUSDT"></option>
+            <option value="ETHUSDT"></option>
+            <option value="SOLUSDT"></option>
+            <option value="BNBUSDT"></option>
+            <option value="XRPUSDT"></option>
+            <option value="DOGEUSDT"></option>
+          </datalist>
+
+          <label class="field">
+            <span>比較</span>
+            <select id="periodSelect">
+              <option value="5m" selected>5 分鐘</option>
+              <option value="15m">15 分鐘</option>
+              <option value="30m">30 分鐘</option>
+              <option value="1h">1 小時</option>
+              <option value="2h">2 小時</option>
+              <option value="4h">4 小時</option>
+              <option value="1d">1 天</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>資料筆數</span>
+            <select id="limitSelect">
+              <option value="60">60</option>
+              <option value="96" selected>96</option>
+              <option value="180">180</option>
+              <option value="300">300</option>
+            </select>
+          </label>
+
+          <label class="auto-toggle">
+            <input type="checkbox" id="autoRefresh" />
+            <span>自動更新</span>
+          </label>
+
+          <button class="refresh-button" type="submit" id="refreshButton">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M20 12a8 8 0 0 1-13.66 5.66M4 12A8 8 0 0 1 17.66 6.34M18 3v4h-4M6 21v-4h4" />
+            </svg>
+            更新
+          </button>
+        </form>
+      </header>
+
+      <section class="status-strip" aria-live="polite">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">等待讀取 Binance API</span>
+        <span class="status-time" id="lastUpdated">--</span>
+      </section>
+
+      <section class="metric-grid" id="metricGrid">
+        <article class="metric-card skeleton"></article>
+        <article class="metric-card skeleton"></article>
+        <article class="metric-card skeleton"></article>
+      </section>
+
+      <section class="main-grid">
+        <section class="chart-surface">
+          <div class="section-heading">
+            <div>
+              <h2>量價走勢</h2>
+              <p id="rangeLabel">--</p>
+            </div>
+            <div class="legend">
+              <span><i class="legend-price"></i>價格</span>
+              <span><i class="legend-oi"></i>OI 價值</span>
+              <span><i class="legend-volume"></i>成交額</span>
+            </div>
+          </div>
+          <div class="chart-wrap" id="chartWrap">
+            <svg id="trendChart" role="img" aria-label="價格 OI 成交量走勢圖"></svg>
+            <div class="chart-tooltip" id="chartTooltip"></div>
+          </div>
+        </section>
+
+        <aside class="signal-surface">
+          <div class="section-heading compact">
+            <div>
+              <h2>目前結構</h2>
+              <p id="signalStamp">--</p>
+            </div>
+          </div>
+          <div class="signal-score" id="signalScore">
+            <span>--</span>
+          </div>
+          <p class="signal-title" id="signalTitle">等待資料</p>
+          <p class="signal-copy" id="signalCopy">讀取後會顯示最新一根相對前一根的 OI、價格、成交量方向。</p>
+          <div class="scenario-list" id="scenarioList"></div>
+        </aside>
+      </section>
+
+      <section class="leaderboard-surface">
+        <div class="section-heading">
+          <div>
+            <h2>OI 排行榜</h2>
+            <p id="leaderboardCaption">比較 Binance USDT 永續合約最新一根與上一根的 OI 價值變化</p>
+          </div>
+        </div>
+        <div class="leaderboard-grid">
+          <section class="leaderboard-panel">
+            <div class="leaderboard-title">
+              <span>增幅</span>
+              <strong>Open Interest Up</strong>
+            </div>
+            <div class="leaderboard-list" id="oiGainers">
+              <div class="leaderboard-empty">等待資料</div>
+            </div>
+          </section>
+
+          <section class="leaderboard-panel">
+            <div class="leaderboard-title">
+              <span>跌幅</span>
+              <strong>Open Interest Down</strong>
+            </div>
+            <div class="leaderboard-list" id="oiLosers">
+              <div class="leaderboard-empty">等待資料</div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="table-surface">
+        <div class="section-heading">
+          <div>
+            <h2>最近比較</h2>
+            <p id="tableCaption">最新資料會排在最上方</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>時間</th>
+                <th id="priceHeader">價格</th>
+                <th id="oiHeader">OI</th>
+                <th id="volumeHeader">成交量</th>
+                <th>組合</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
